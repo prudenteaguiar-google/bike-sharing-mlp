@@ -1,0 +1,23 @@
+Note: English translation of the original report (Portuguese), produced on 25/11/2026 without re-running the held-out week; all numbers are those of the single run of 07/11/2026.
+
+FINAL VALIDATION -- exp18_B_no_annual_seasonality, scenario B, topology 47-14-1
+Week: 2012-12-10T00 to 2012-12-16T23 (168 h)
+Models: 10, trained with 16259 hours before the week
+
+Predictor                            RMSE      MAE      R2
+network (mean of the 10)            30.84    21.63   0.969
+ref: hour x working-day mean        55.40    37.51   0.899
+ref: same hour yesterday           102.97    58.21   0.650
+
+U vs hour x working-day mean: 0.557   U vs yesterday: 0.300
+Hours with error <= 20% of actual (among the 145 with >= 20 rentals): 117 (80.7%)
+
+BY DAY
+Day               Actual Predicted  Error %     MAE  Peak act.  Peak pred
+2012-12-10 Mon      5170      4775    -7.6%    25.0        616        623
+2012-12-11 Tue      5501      5291    -3.8%    19.6        724        652
+2012-12-12 Wed      5319      5051    -5.0%    17.2        688        651
+2012-12-13 Thu      5532      5291    -4.3%    22.1        679        665
+2012-12-14 Fri      5611      5304    -5.5%    19.5        636        581
+2012-12-15 Sat      5047      5146    +2.0%    19.5        456        486
+2012-12-16 Sun      3786      3801    +0.4%    28.5        417        403

@@ -1,0 +1,335 @@
+================================================================================================================
+OVERVIEW OF THE EXPERIMENTS -- Bike Sharing (hour.csv), target cnt (bicycles per hour)
+Walk-forward validation + held-out final test (13/09 to 31/12/2012, without 10 to 16/12)
+The week of 10 to 16/12/2012 is the FINAL VALIDATION: it stays out of this overview and is
+predicted only once, at the end, with the winning configuration (04_final_validation.py).
+================================================================================================================
+
+1. BENCHMARKS FROM THE LITERATURE (details in docs/benchmarks.md)
+----------------------------------------------------------------------------------------------------------------
+Source                      Model                Type  Split                                  MAE     RMSE     R2  Comparable
+Xin (2026), Findings        N-BEATS                 B  training to Oct/2011, test 2012      51.33    75.88     --  yes
+Xin (2026), Findings        Random Forest           B  training to Oct/2011, test 2012      52.70    88.21     --  yes
+Xin (2026), Findings        XGBoost                 B  training to Oct/2011, test 2012      51.79    89.13     --  yes
+Joan-Riveros (GitHub)       Boosting                A  chronological, test Jul-Dec/2012     43.11    69.99  0.899  yes
+Muminul-Hoque (GitHub)      MLP (128, 64)           A  days 1-20 training, rest test        34.48    56.78     --  NO
+Sathishkumar & Cho (2020)   CUBIST                  -  not reported                         38.47    58.83  0.890  NO
+RafiqBUTEX (GitHub)         Gradient Boosting       -  days 21+ test                        39.01    63.06  0.879  NO
+MaggieShang (GitHub)        MLP (64, 32, 16)        A  random 20%                           33.68    52.50  0.910  NO
+GitHub (random CV)          MLP                     A  random cross-validation              27.60    45.20  0.938  NO
+GitHub (count)              Linear regression       A  chronological                        78.16   105.01     --  yes
+Type: A = calendar and weather only;  B = uses past demand;  - = not reported.
+Comparable = chronological split, like the one in this work. The others have a smaller
+error by construction (the model trains with hours neighbouring the test hours).
+  Target to beat in scenario A: Boosting (Joan-Riveros (GitHub)) -- RMSE 69.99, MAE 43.11
+  Target to beat in scenario B: N-BEATS (Xin (2026), Findings) -- RMSE 75.88, MAE 51.33
+  WARNING: the scenario B target uses another cut (tests the whole of 2012); the comparison
+  will only be direct if the experiment is repeated with the same protocol.
+
+2. CONFIGURATIONS TESTED
+----------------------------------------------------------------------------------------------------------------
+Exp           Scn   Topology   Rate   Mom Batch  Epochs    Net    Output  Target   Trains   Time(min)   Description
+exp01_A         A    48-25-1    0.1   0.9    16     500    mlp   sigmoid   level      100        47.6   baseline: Petrobras parameters, hidden auto (48-25-1)
+exp01_B         B    53-27-1    0.1   0.9    16     500    mlp   sigmoid   level      100        37.8   baseline: Petrobras parameters, hidden auto (53-27-1)
+exp01_B_xin     B    52-27-1    0.1   0.9    16     500    mlp   sigmoid   level      100        21.9   Xin (2026) protocol: exp01_B config, training to Oct/2011, test 2012 (without 10-16/12); year_2012 dropped (constant in training)
+exp02_A         A    48-25-1    0.1   0.9    16     500    mlp    linear   level      100        32.0   LINEAR output (rest as in exp01_A)
+exp02_B         B    53-27-1    0.1   0.9    16     500    mlp    linear   level      100        37.0   LINEAR output (rest as in exp01_B)
+exp02_B_xin     B    52-27-1    0.1   0.9    16     500    mlp    linear   level      100        17.2   LINEAR output, Xin protocol (rest as in exp01_B_xin)
+exp03_A         A    48-25-1    0.1   0.9    16     500  elman   sigmoid   level      100       446.6   ELMAN network (recurrent), rest as in exp01_A
+exp03_B         B    53-27-1    0.1   0.9    16     500  elman   sigmoid   level      100       452.4   ELMAN network (recurrent), rest as in exp01_B
+exp03_B_xin     B    52-27-1    0.1   0.9    16     500  elman   sigmoid   level      100       274.8   ELMAN network (recurrent), Xin protocol, rest as in exp01_B_xin
+exp04_B         B    53-27-1    0.1   0.9    16     500    mlp   sigmoid  chg168      100        37.8   target = CHANGE vs the same hour last week (rest as in exp01_B)
+exp04_B_xin     B    52-27-1    0.1   0.9    16     500    mlp   sigmoid  chg168      100        21.8   target = CHANGE vs last week, Xin protocol (rest as in exp01_B_xin)
+exp05_B         B    53-27-1    0.1   0.9    16     500  2xmlp   sigmoid    comb      100        75.6   COMBINATION 50/50 mean of exp01_B (level) and exp04_B (change) - nothing trained
+exp05_B_xin     B    52-27-1    0.1   0.9    16     500  2xmlp   sigmoid    comb      100        43.7   COMBINATION 50/50 mean of exp01_B_xin and exp04_B_xin, Xin protocol
+exp06_B_h14     B    53-14-1    0.1   0.9    16     500    mlp   sigmoid   level      100        34.7   FINE TUNING hidden units: hidden = 14 (exp01_B uses 27), rest as in exp01_B
+exp06_B_h54     B    53-54-1    0.1   0.9    16     500    mlp   sigmoid   level      100        46.1   FINE TUNING hidden units: hidden = 54 (exp01_B uses 27), rest as in exp01_B
+exp06_B_h80     B    53-80-1    0.1   0.9    16     500    mlp   sigmoid   level      100        51.9   FINE TUNING hidden units: hidden = 80 (exp01_B uses 27), rest as in exp01_B
+exp07_B_lr002   B    53-14-1   0.02   0.9    16     500    mlp   sigmoid   level      100        32.9   FINE TUNING rate = 0.02 (base exp06_B_h14: 14 hidden, rate 0.10)
+exp07_B_lr005   B    53-14-1   0.05   0.9    16     500    mlp   sigmoid   level      100        32.9   FINE TUNING rate = 0.05 (base exp06_B_h14: 14 hidden, rate 0.10)
+exp07_B_lr020   B    53-14-1    0.2   0.9    16     500    mlp   sigmoid   level      100        33.0   FINE TUNING rate = 0.20 (base exp06_B_h14: 14 hidden, rate 0.10)
+exp08_B_m000    B    53-14-1    1.0   0.0    16     500    mlp   sigmoid   level      100        33.1   FINE TUNING momentum = 0.00 with rate = 1.00 (effective step 1.0 as in the base exp06_B_h14)
+exp08_B_m050    B    53-14-1    0.5   0.5    16     500    mlp   sigmoid   level      100        33.0   FINE TUNING momentum = 0.50 with rate = 0.50 (effective step 1.0 as in the base exp06_B_h14)
+exp08_B_m095    B    53-14-1   0.05  0.95    16     500    mlp   sigmoid   level      100        33.0   FINE TUNING momentum = 0.95 with rate = 0.05 (effective step 1.0 as in the base exp06_B_h14)
+exp09_B_ep250   B    53-14-1    0.1   0.9    16     250    mlp   sigmoid   level      100        15.9   FINE TUNING epochs = 250 (base exp06_B_h14: 500)
+exp09_B_ep1000   B    53-14-1    0.1   0.9    16    1000    mlp   sigmoid   level      100        54.0   FINE TUNING epochs = 1000 (base exp06_B_h14: 500)
+exp09_B_ep2000   B    53-14-1    0.1   0.9    16    2000    mlp   sigmoid   level      100       101.4   FINE TUNING epochs = 2000 (base exp06_B_h14: 500)
+exp10_B_xin     B    52-14-1    0.1   0.9    16     500    mlp   sigmoid   level      100        10.4   CONFIG CHOSEN in fine tuning (14 hidden) applied to the Xin protocol
+exp11_B_weights   B    53-14-1    0.1   0.9    16    2000    mlp   sigmoid   level      100       131.0   EARLY STOPPING weights mode: monitor = last 10% hours of training, patience 100, max 2000 epochs (base exp06_B_h14)
+exp11_B_epochs   B    53-14-1    0.1   0.9    16    2000    mlp   sigmoid   level      100       210.6   EARLY STOPPING epochs mode: finds the best epoch on the monitor and retrains on 100% of training up to it (base exp06_B_h14)
+exp12_B_experts   B    53-14-1    0.1   0.9    16     500    mlp   sigmoid   level      100       118.0   COMMITTEE OF EXPERTS: one 53-14-1 MLP for working days and another for weekends/holidays (base exp06_B_h14)
+exp13_B_2l14x7   B  53-14-7-1    0.1   0.9    16     500    mlp   sigmoid   level      100       171.0   DEEP MLP 53-14-7-1 (2 hidden layers, 869 weights, size ~ base) (base exp06_B_h14)
+exp13_B_2l28x14   B 53-28-14-1    0.1   0.9    16     500    mlp   sigmoid   level      100       191.6   DEEP MLP 53-28-14-1 (2 hidden layers, 1933 weights) (base exp06_B_h14)
+exp14_B_elm500_r0001   B   53-500-1    0.1   0.9    16     500    elm    linear   level      100         0.9   ELM 500 hidden units, ridge lambda = 0.001 (closed form, comparison for the article)
+exp14_B_elm500_r1   B   53-500-1    0.1   0.9    16     500    elm    linear   level      100         0.9   ELM 500 hidden units, ridge lambda = 1 (closed form, comparison for the article)
+exp14_B_elm2000_r0001   B  53-2000-1    0.1   0.9    16     500    elm    linear   level      100         3.9   ELM 2000 hidden units, ridge lambda = 0.001 (closed form, comparison for the article)
+exp14_B_elm2000_r1   B  53-2000-1    0.1   0.9    16     500    elm    linear   level      100         3.8   ELM 2000 hidden units, ridge lambda = 1 (closed form, comparison for the article)
+exp14_B_rbf200_r0001   B   53-200-1    0.1   0.9    16     500    rbf    linear   level      100         6.8   RBF 200 hidden units, ridge lambda = 0.001 (closed form, comparison for the article)
+exp14_B_rbf200_r1   B   53-200-1    0.1   0.9    16     500    rbf    linear   level      100         6.9   RBF 200 hidden units, ridge lambda = 1 (closed form, comparison for the article)
+exp14_B_rbf1000_r0001   B  53-1000-1    0.1   0.9    16     500    rbf    linear   level      100        20.8   RBF 1000 hidden units, ridge lambda = 0.001 (closed form, comparison for the article)
+exp14_B_rbf1000_r1   B  53-1000-1    0.1   0.9    16     500    rbf    linear   level      100        20.4   RBF 1000 hidden units, ridge lambda = 1 (closed form, comparison for the article)
+exp15_B_rel     B    53-14-1    0.1   0.9    16     500    mlp   sigmoid  rel168      100       120.4   TARGET RELATIVE to the recent level: log(1+cnt) - log(1+mean of the previous 168 h) (base exp06_B_h14)
+exp15_B_xin_rel   B    52-14-1    0.1   0.9    16     500    mlp   sigmoid  rel168      100        68.6   TARGET RELATIVE to the recent level, Xin protocol (base exp10_B_xin)
+exp16_B_tmax06   B    53-14-1    0.1   0.9    16     500    mlp   sigmoid lvl/0.6      100       125.4   TARGET RANGE [0.1; 0.6] (base 0.9): forecastable ceiling 1.8 x the training maximum (base exp06_B_h14)
+exp16_B_tmax07   B    53-14-1    0.1   0.9    16     500    mlp   sigmoid lvl/0.7      100       126.1   TARGET RANGE [0.1; 0.7] (base 0.9): forecastable ceiling 1.5 x the training maximum (base exp06_B_h14)
+exp16_B_xin_tmax06   B    52-14-1    0.1   0.9    16     500    mlp   sigmoid lvl/0.6      100        13.1   TARGET RANGE [0.1; 0.6], Xin protocol (base exp10_B_xin)
+exp16_B_xin_tmax07   B    52-14-1    0.1   0.9    16     500    mlp   sigmoid lvl/0.7      100        13.2   TARGET RANGE [0.1; 0.7], Xin protocol (base exp10_B_xin)
+exp17_B_b4      B    53-14-1    0.1   0.9     4     500    mlp   sigmoid   level      100       267.9   FINE TUNING batch = 4 (base exp06_B_h14: batch 16, rate 0.10)
+exp17_B_b64     B    53-14-1    0.1   0.9    64     500    mlp   sigmoid   level      100        22.3   FINE TUNING batch = 64, same rate 0.10 (4x fewer updates) (base exp06_B_h14)
+exp17_B_b64_lr040   B    53-14-1    0.4   0.9    64     500    mlp   sigmoid   level      100        22.3   FINE TUNING batch = 64 with rate 0.40 (linear scaling rule) (base exp06_B_h14)
+exp18_B_no_recent_demand   B    50-14-1    0.1   0.9    16     500    mlp   sigmoid   level      100        52.1   ABLATION without recent_demand: recent demand (cnt 1, 2 and 3 h before) (base exp06_B_h14)
+exp18_B_no_lagged_demand   B    51-14-1    0.1   0.9    16     500    mlp   sigmoid   level      100        51.7   ABLATION without lagged_demand: seasonal lags of demand (cnt 24 h and 168 h before) (base exp06_B_h14)
+exp18_B_no_demand   B    48-14-1    0.1   0.9    16     500    mlp   sigmoid   level      100        51.4   ABLATION without demand: ALL past demand (5 lags): the network becomes static, calendar and weather only (base exp06_B_h14)
+exp18_B_no_weather   B    49-14-1    0.1   0.9    16     500    mlp   sigmoid   level      100        52.9   ABLATION without weather: continuous weather variables (temp, atemp, hum, windspeed) (base exp06_B_h14)
+exp18_B_no_weather_situation   B    49-14-1    0.1   0.9    16     500    mlp   sigmoid   level      100        52.1   ABLATION without weather_situation: weather situation (weathersit, 4 one-hot categories) (base exp06_B_h14)
+exp18_B_no_hour   B    29-14-1    0.1   0.9    16     500    mlp   sigmoid   level      100        49.1   ABLATION without hour: hour of day (24 one-hot columns) (base exp06_B_h14)
+exp18_B_no_weekday   B    46-14-1    0.1   0.9    16     500    mlp   sigmoid   level      100        51.7   ABLATION without weekday: day of week (7 one-hot columns) (base exp06_B_h14)
+exp18_B_no_day_type   B    51-14-1    0.1   0.9    16     500    mlp   sigmoid   level      100        52.7   ABLATION without day_type: day type (holiday, working_day) (base exp06_B_h14)
+exp18_B_no_annual_seasonality   B    47-14-1    0.1   0.9    16     500    mlp   sigmoid   level      100        51.9   ABLATION without annual_seasonality: annual seasonality (month sine/cosine, one-hot season) (base exp06_B_h14)
+exp18_B_no_year   B    52-14-1    0.1   0.9    16     500    mlp   sigmoid   level      100        52.4   ABLATION without year: year indicator (year_2012) (base exp06_B_h14)
+exp18_B_xin_no_recent_demand   B    49-14-1    0.1   0.9    16     500    mlp   sigmoid   level      100        24.4   ABLATION without recent_demand: recent demand (cnt 1, 2 and 3 h before), Xin protocol (base exp10_B_xin)
+exp18_B_xin_no_lagged_demand   B    50-14-1    0.1   0.9    16     500    mlp   sigmoid   level      100        24.0   ABLATION without lagged_demand: seasonal lags of demand (cnt 24 h and 168 h before), Xin protocol (base exp10_B_xin)
+exp18_B_xin_no_demand   B    47-14-1    0.1   0.9    16     500    mlp   sigmoid   level      100        23.9   ABLATION without demand: ALL past demand (5 lags): the network becomes static, calendar and weather only, Xin protocol (base exp10_B_xin)
+exp18_B_xin_no_weather   B    48-14-1    0.1   0.9    16     500    mlp   sigmoid   level      100        21.4   ABLATION without weather: continuous weather variables (temp, atemp, hum, windspeed), Xin protocol (base exp10_B_xin)
+exp18_B_xin_no_weather_situation   B    48-14-1    0.1   0.9    16     500    mlp   sigmoid   level      100        20.8   ABLATION without weather_situation: weather situation (weathersit, 4 one-hot categories), Xin protocol (base exp10_B_xin)
+exp18_B_xin_no_hour   B    28-14-1    0.1   0.9    16     500    mlp   sigmoid   level      100        22.7   ABLATION without hour: hour of day (24 one-hot columns), Xin protocol (base exp10_B_xin)
+exp18_B_xin_no_weekday   B    45-14-1    0.1   0.9    16     500    mlp   sigmoid   level      100        23.8   ABLATION without weekday: day of week (7 one-hot columns), Xin protocol (base exp10_B_xin)
+exp18_B_xin_no_day_type   B    50-14-1    0.1   0.9    16     500    mlp   sigmoid   level      100        21.0   ABLATION without day_type: day type (holiday, working_day), Xin protocol (base exp10_B_xin)
+exp18_B_xin_no_annual_seasonality   B    46-14-1    0.1   0.9    16     500    mlp   sigmoid   level      100        20.8   ABLATION without annual_seasonality: annual seasonality (month sine/cosine, one-hot season), Xin protocol (base exp10_B_xin)
+exp19_B_lstm14   B    47-14-1  0.001   0.9    64     100   lstm   sigmoid   level      100       152.6   LSTM (PyTorch) 14 units, 24 h window of the final MLP inputs, Adam + early stopping; AFTER the closure (base exp18_B_no_annual_seasonality)
+exp19_B_lstm64   B    47-64-1  0.001   0.9    64     100   lstm   sigmoid   level      100       125.6   LSTM (PyTorch) 64 units, 24 h window of the final MLP inputs, Adam + early stopping; AFTER the closure (base exp18_B_no_annual_seasonality)
+exp19_B_xin_lstm14   B    46-14-1  0.001   0.9    64     100   lstm   sigmoid   level      100        93.2   LSTM (PyTorch) 14 units, Xin protocol; AFTER the closure (base exp18_B_xin_no_annual_seasonality)
+exp19_B_xin_lstm64   B    46-64-1  0.001   0.9    64     100   lstm   sigmoid   level      100        76.4   LSTM (PyTorch) 64 units, Xin protocol; AFTER the closure (base exp18_B_xin_no_annual_seasonality)
+
+3. WALK-FORWARD VALIDATION (mean +/- deviation of the runs) -- SELECTION CRITERION
+----------------------------------------------------------------------------------------------------------------
+Exp                        RMSE               MAE                R2    U hour mean    U yest
+exp01_A           62.55 +/- 14.84     44.05 +/- 13.15    0.8505 +/- 0.101        0.635       0.548
+exp01_B           39.72 +/- 9.51      27.26 +/- 7.96     0.9421 +/- 0.042        0.395       0.345
+exp01_B_xin       37.05 +/- 6.74      25.56 +/- 4.98     0.9366 +/- 0.021        0.423       0.390
+exp02_A           63.69 +/- 16.27     45.79 +/- 14.84    0.8365 +/- 0.127        0.659       0.563
+exp02_B           40.00 +/- 10.93     27.99 +/- 9.11     0.9398 +/- 0.053        0.399       0.348
+exp02_B_xin       39.95 +/- 10.68     28.22 +/- 8.56     0.9238 +/- 0.049        0.455       0.421
+exp03_A           66.52 +/- 14.87     45.93 +/- 11.61    0.8343 +/- 0.087        0.669       0.582
+exp03_B           49.37 +/- 12.81     33.27 +/- 9.26     0.9095 +/- 0.058        0.493       0.429
+exp03_B_xin       46.60 +/- 9.54      31.96 +/- 6.80     0.8986 +/- 0.041        0.537       0.490
+exp04_B           47.96 +/- 13.53     31.14 +/- 9.67     0.9149 +/- 0.067        0.475       0.415
+exp04_B_xin       46.44 +/- 8.93      30.75 +/- 6.63     0.8999 +/- 0.039        0.530       0.492
+exp05_B           40.42 +/- 10.57     26.93 +/- 8.28     0.9399 +/- 0.048        0.400       0.350
+exp05_B_xin       39.14 +/- 7.39      26.39 +/- 5.53     0.9291 +/- 0.026        0.446       0.413
+exp06_B_h14       38.37 +/- 7.24      26.08 +/- 5.43     0.9487 +/- 0.017        0.377       0.332
+exp06_B_h54       38.65 +/- 7.27      26.40 +/- 5.48     0.9471 +/- 0.020        0.383       0.335
+exp06_B_h80       39.63 +/- 9.22      27.22 +/- 7.74     0.9423 +/- 0.037        0.395       0.344
+exp07_B_lr002     43.84 +/- 8.88      30.42 +/- 6.32     0.9350 +/- 0.014        0.424       0.377
+exp07_B_lr005     39.18 +/- 7.72      26.81 +/- 5.59     0.9473 +/- 0.015        0.382       0.338
+exp07_B_lr020     38.75 +/- 7.54      26.42 +/- 5.94     0.9469 +/- 0.022        0.383       0.336
+exp08_B_m000      38.47 +/- 7.53      26.10 +/- 5.50     0.9486 +/- 0.017        0.377       0.332
+exp08_B_m050      38.41 +/- 7.43      26.05 +/- 5.46     0.9487 +/- 0.017        0.377       0.332
+exp08_B_m095      38.33 +/- 7.19      26.12 +/- 5.50     0.9486 +/- 0.018        0.378       0.332
+exp09_B_ep250     39.40 +/- 7.97      26.96 +/- 5.69     0.9470 +/- 0.014        0.383       0.339
+exp09_B_ep1000     38.82 +/- 7.78      26.34 +/- 6.16     0.9463 +/- 0.024        0.384       0.337
+exp09_B_ep2000     39.16 +/- 8.35      26.57 +/- 6.76     0.9441 +/- 0.031        0.391       0.341
+exp10_B_xin       36.56 +/- 6.48      25.24 +/- 4.64     0.9383 +/- 0.021        0.417       0.384
+exp11_B_weights     43.79 +/- 8.74      30.31 +/- 6.63     0.9303 +/- 0.034        0.439       0.381
+exp11_B_epochs     39.07 +/- 7.94      26.65 +/- 6.02     0.9467 +/- 0.020        0.384       0.338
+exp12_B_experts     38.67 +/- 7.03      26.24 +/- 5.29     0.9474 +/- 0.018        0.382       0.336
+exp13_B_2l14x7     37.98 +/- 7.81      25.80 +/- 5.99     0.9490 +/- 0.025        0.375       0.329
+exp13_B_2l28x14     38.91 +/- 8.55      26.61 +/- 6.83     0.9457 +/- 0.030        0.386       0.337
+exp14_B_elm500_r0001     53.93 +/- 9.54      38.74 +/- 7.37     0.8962 +/- 0.041        0.535       0.469
+exp14_B_elm500_r1     53.68 +/- 9.55      38.48 +/- 7.27     0.8979 +/- 0.038        0.531       0.466
+exp14_B_elm2000_r0001     53.93 +/- 15.10     38.95 +/- 12.77    0.8794 +/- 0.112        0.558       0.478
+exp14_B_elm2000_r1     50.35 +/- 11.75     36.09 +/- 9.87     0.9022 +/- 0.071        0.511       0.442
+exp14_B_rbf200_r0001     69.29 +/- 19.78     45.50 +/- 11.60    0.8377 +/- 0.057        0.659       0.591
+exp14_B_rbf200_r1     72.63 +/- 20.92     47.46 +/- 12.29    0.8223 +/- 0.061        0.690       0.618
+exp14_B_rbf1000_r0001     53.49 +/- 13.08     34.77 +/- 7.82     0.9022 +/- 0.031        0.517       0.458
+exp14_B_rbf1000_r1     59.76 +/- 15.65     38.31 +/- 9.10     0.8788 +/- 0.039        0.573       0.511
+exp15_B_rel       53.55 +/- 15.28     35.96 +/- 11.33    0.8897 +/- 0.096        0.536       0.468
+exp15_B_xin_rel     49.37 +/- 9.95      32.76 +/- 7.31     0.8862 +/- 0.045        0.565       0.524
+exp16_B_tmax06     39.27 +/- 7.54      27.11 +/- 5.67     0.9464 +/- 0.018        0.385       0.340
+exp16_B_tmax07     38.55 +/- 7.17      26.45 +/- 5.44     0.9481 +/- 0.018        0.379       0.334
+exp16_B_xin_tmax06     38.96 +/- 7.07      27.37 +/- 5.05     0.9298 +/- 0.024        0.444       0.410
+exp16_B_xin_tmax07     37.92 +/- 7.33      26.43 +/- 5.30     0.9332 +/- 0.026        0.432       0.399
+exp17_B_b4        39.25 +/- 8.10      26.66 +/- 6.25     0.9455 +/- 0.023        0.387       0.340
+exp17_B_b64       42.51 +/- 8.65      29.44 +/- 6.16     0.9387 +/- 0.014        0.411       0.366
+exp17_B_b64_lr040     38.43 +/- 7.44      26.16 +/- 5.73     0.9482 +/- 0.020        0.379       0.333
+exp18_B_no_recent_demand     61.38 +/- 16.05     42.89 +/- 13.86    0.8564 +/- 0.108        0.619       0.536
+exp18_B_no_lagged_demand     40.12 +/- 8.50      27.69 +/- 7.01     0.9416 +/- 0.032        0.400       0.349
+exp18_B_no_demand     63.69 +/- 17.36     45.06 +/- 15.52    0.8367 +/- 0.135        0.657       0.561
+exp18_B_no_weather     38.15 +/- 8.00      25.70 +/- 5.99     0.9492 +/- 0.021        0.375       0.329
+exp18_B_no_weather_situation     41.03 +/- 10.03     28.01 +/- 8.28     0.9383 +/- 0.044        0.408       0.356
+exp18_B_no_hour     49.22 +/- 8.40      34.04 +/- 5.86     0.9156 +/- 0.024        0.485       0.426
+exp18_B_no_weekday     40.49 +/- 9.07      27.88 +/- 7.41     0.9410 +/- 0.033        0.401       0.351
+exp18_B_no_day_type     39.49 +/- 8.65      26.94 +/- 6.61     0.9449 +/- 0.031        0.388       0.341
+exp18_B_no_annual_seasonality     36.46 +/- 7.23      24.33 +/- 4.69     0.9549 +/- 0.009        0.352       0.314
+exp18_B_no_year     41.30 +/- 8.86      27.80 +/- 6.00     0.9410 +/- 0.021        0.405       0.356
+exp18_B_xin_no_recent_demand     56.20 +/- 18.66     39.41 +/- 14.55    0.8446 +/- 0.110        0.636       0.591
+exp18_B_xin_no_lagged_demand     37.02 +/- 5.79      25.60 +/- 4.34     0.9368 +/- 0.019        0.424       0.391
+exp18_B_xin_no_demand     55.63 +/- 19.09     39.46 +/- 15.18    0.8465 +/- 0.126        0.633       0.589
+exp18_B_xin_no_weather     35.61 +/- 5.68      24.28 +/- 3.69     0.9416 +/- 0.017        0.408       0.375
+exp18_B_xin_no_weather_situation     39.19 +/- 8.95      27.10 +/- 6.83     0.9277 +/- 0.035        0.449       0.411
+exp18_B_xin_no_hour     46.96 +/- 7.24      32.14 +/- 4.73     0.8985 +/- 0.029        0.541       0.491
+exp18_B_xin_no_weekday     37.39 +/- 6.07      26.00 +/- 4.43     0.9355 +/- 0.020        0.429       0.394
+exp18_B_xin_no_day_type     37.16 +/- 5.44      25.62 +/- 3.56     0.9366 +/- 0.016        0.426       0.391
+exp18_B_xin_no_annual_seasonality     34.55 +/- 4.68      23.54 +/- 2.39     0.9453 +/- 0.013        0.395       0.364
+exp19_B_lstm14     36.70 +/- 7.30      24.14 +/- 4.43     0.9536 +/- 0.012        0.356       0.317
+exp19_B_lstm64     36.89 +/- 7.35      24.34 +/- 4.53     0.9533 +/- 0.011        0.358       0.318
+exp19_B_xin_lstm14     33.87 +/- 5.18      22.74 +/- 2.70     0.9473 +/- 0.015        0.386       0.356
+exp19_B_xin_lstm64     33.71 +/- 5.41      22.57 +/- 2.79     0.9477 +/- 0.016        0.384       0.354
+  Best in validation, scenario A, protocol standard: exp01_A (RMSE 62.55)
+  Best in validation, scenario B, protocol standard: exp18_B_no_annual_seasonality (RMSE 36.46)
+  Best in validation, scenario B, protocol xin: exp19_B_xin_lstm64 (RMSE 33.71)
+
+4. FINAL TEST -- ONLY CONFIRMS, NOT USED TO CHOOSE
+----------------------------------------------------------------------------------------------------------------
+standard protocol: 13/09 to 31/12/2012 without 10-16/12;  xin protocol: whole of 2012 without 10-16/12 (training to Oct/2011)
+Exp           Hours  RMSE ens.   MAE ens.   R2 ens.       RMSE individual  U mean  U yest   vs scenario target (RMSE / MAE)
+exp01_A        2349      61.43      40.69    0.9202         72.25 +/- 11.02   0.447   0.466     -8.56 /   -2.42  (BETTER than Boosting)
+exp01_B        2349      39.65      26.48    0.9668         41.33 +/- 0.64    0.289   0.301    -36.23 /  -24.85  (BETTER than N-BEATS, different protocol)
+exp01_B_xin    8438      72.00      44.66    0.8821         73.17 +/- 2.97    0.469   0.558     -3.88 /   -6.67  (BETTER than N-BEATS)
+exp02_A        2349      70.37      50.85    0.8953         76.07 +/- 13.47   0.512   0.534     +0.38 /   +7.74  (worse than Boosting)
+exp02_B        2349      38.85      25.59    0.9681         42.24 +/- 3.10    0.283   0.295    -37.03 /  -25.74  (BETTER than N-BEATS, different protocol)
+exp02_B_xin    8438      74.31      45.97    0.8744         76.80 +/- 5.02    0.484   0.576     -1.57 /   -5.36  (BETTER than N-BEATS)
+exp03_A        2349      66.12      47.96    0.9075         75.44 +/- 7.00    0.481   0.502     -3.87 /   +4.85  (worse than Boosting)
+exp03_B        2349      42.72      29.01    0.9614         47.48 +/- 1.64    0.311   0.324    -33.16 /  -22.32  (BETTER than N-BEATS, different protocol)
+exp03_B_xin    8438      97.10      62.12    0.7855        100.50 +/- 6.60    0.633   0.752    +21.22 /  +10.79  (worse than N-BEATS)
+exp04_B        2349      41.95      27.05    0.9628         48.93 +/- 4.56    0.305   0.318    -33.93 /  -24.28  (BETTER than N-BEATS, different protocol)
+exp04_B_xin    8438      61.86      38.37    0.9129         69.09 +/- 11.13   0.403   0.479    -14.02 /  -12.96  (BETTER than N-BEATS)
+exp05_B        2349      39.73      25.99    0.9666         42.14 +/- 2.21    0.289   0.301    -36.15 /  -25.34  (BETTER than N-BEATS, different protocol)
+exp05_B_xin    8438      65.01      40.30    0.9039         67.14 +/- 7.15    0.424   0.504    -10.87 /  -11.03  (BETTER than N-BEATS)
+exp06_B_h14    2349      39.28      26.07    0.9674         40.97 +/- 0.83    0.286   0.298    -36.60 /  -25.26  (BETTER than N-BEATS, different protocol)
+exp06_B_h54    2349      39.79      26.62    0.9665         41.66 +/- 1.18    0.290   0.302    -36.09 /  -24.71  (BETTER than N-BEATS, different protocol)
+exp06_B_h80    2349      39.46      26.21    0.9671         41.32 +/- 1.43    0.287   0.299    -36.42 /  -25.12  (BETTER than N-BEATS, different protocol)
+exp07_B_lr002  2349      45.02      30.60    0.9571         46.98 +/- 2.43    0.328   0.342    -30.86 /  -20.73  (BETTER than N-BEATS, different protocol)
+exp07_B_lr005  2349      40.04      26.57    0.9661         41.82 +/- 1.20    0.291   0.304    -35.84 /  -24.76  (BETTER than N-BEATS, different protocol)
+exp07_B_lr020  2349      38.70      25.25    0.9683         40.59 +/- 0.95    0.282   0.294    -37.18 /  -26.08  (BETTER than N-BEATS, different protocol)
+exp08_B_m000   2349      39.38      26.08    0.9672         41.17 +/- 0.78    0.287   0.299    -36.50 /  -25.25  (BETTER than N-BEATS, different protocol)
+exp08_B_m050   2349      39.35      25.98    0.9672         41.14 +/- 0.77    0.286   0.299    -36.53 /  -25.35  (BETTER than N-BEATS, different protocol)
+exp08_B_m095   2349      39.26      26.12    0.9674         40.88 +/- 1.01    0.286   0.298    -36.62 /  -25.21  (BETTER than N-BEATS, different protocol)
+exp09_B_ep250  2349      40.47      26.84    0.9654         42.39 +/- 1.76    0.295   0.307    -35.41 /  -24.49  (BETTER than N-BEATS, different protocol)
+exp09_B_ep1000  2349      38.99      25.70    0.9679         40.93 +/- 0.63    0.284   0.296    -36.89 /  -25.63  (BETTER than N-BEATS, different protocol)
+exp09_B_ep2000  2349      38.38      24.82    0.9688         40.98 +/- 1.25    0.279   0.291    -37.50 /  -26.51  (BETTER than N-BEATS, different protocol)
+exp10_B_xin    8438      71.17      43.79    0.8848         72.69 +/- 3.66    0.464   0.551     -4.71 /   -7.54  (BETTER than N-BEATS)
+exp11_B_weights  2349      40.89      26.96    0.9646         42.74 +/- 1.38    0.298   0.310    -34.99 /  -24.37  (BETTER than N-BEATS, different protocol)
+exp11_B_epochs  2349      39.58      26.43    0.9669         41.50 +/- 0.79    0.288   0.300    -36.30 /  -24.90  (BETTER than N-BEATS, different protocol)
+exp12_B_experts  2349      41.85      27.40    0.9630         43.01 +/- 0.90    0.305   0.318    -34.03 /  -23.93  (BETTER than N-BEATS, different protocol)
+exp13_B_2l14x7  2349      39.46      25.80    0.9671         41.39 +/- 1.08    0.287   0.299    -36.42 /  -25.53  (BETTER than N-BEATS, different protocol)
+exp13_B_2l28x14  2349      39.33      25.85    0.9673         41.09 +/- 0.97    0.286   0.298    -36.55 /  -25.48  (BETTER than N-BEATS, different protocol)
+exp14_B_elm500_r0001  2349      55.58      38.96    0.9347         62.17 +/- 2.43    0.405   0.422    -20.30 /  -12.37  (BETTER than N-BEATS, different protocol)
+exp14_B_elm500_r1  2349      55.77      39.02    0.9342         62.11 +/- 2.41    0.406   0.423    -20.11 /  -12.31  (BETTER than N-BEATS, different protocol)
+exp14_B_elm2000_r0001  2349      45.73      31.52    0.9558         54.47 +/- 1.42    0.333   0.347    -30.15 /  -19.81  (BETTER than N-BEATS, different protocol)
+exp14_B_elm2000_r1  2349      45.95      31.61    0.9553         53.76 +/- 1.28    0.334   0.349    -29.93 /  -19.72  (BETTER than N-BEATS, different protocol)
+exp14_B_rbf200_r0001  2349      77.52      52.05    0.8729         79.07 +/- 2.73    0.564   0.588     +1.64 /   +0.72  (worse than N-BEATS, different protocol)
+exp14_B_rbf200_r1  2349      81.08      54.06    0.8610         81.81 +/- 2.22    0.590   0.615     +5.20 /   +2.73  (worse than N-BEATS, different protocol)
+exp14_B_rbf1000_r0001  2349      59.32      38.85    0.9256         60.80 +/- 1.93    0.432   0.450    -16.56 /  -12.48  (BETTER than N-BEATS, different protocol)
+exp14_B_rbf1000_r1  2349      68.83      44.30    0.8998         69.43 +/- 2.07    0.501   0.522     -7.05 /   -7.03  (BETTER than N-BEATS, different protocol)
+exp15_B_rel    2349      49.22      32.05    0.9488         57.12 +/- 4.67    0.358   0.373    -26.66 /  -19.28  (BETTER than N-BEATS, different protocol)
+exp15_B_xin_rel  8438      95.59      69.75    0.7921        102.66 +/- 11.18   0.623   0.741    +19.71 /  +18.42  (worse than N-BEATS)
+exp16_B_tmax06  2349      40.07      26.85    0.9660         42.03 +/- 1.60    0.292   0.304    -35.81 /  -24.48  (BETTER than N-BEATS, different protocol)
+exp16_B_tmax07  2349      39.51      26.35    0.9670         41.29 +/- 1.32    0.288   0.300    -36.37 /  -24.98  (BETTER than N-BEATS, different protocol)
+exp16_B_xin_tmax06  8438      67.20      42.38    0.8973         68.90 +/- 3.67    0.438   0.521     -8.68 /   -8.95  (BETTER than N-BEATS)
+exp16_B_xin_tmax07  8438      68.49      42.73    0.8933         70.14 +/- 4.25    0.446   0.531     -7.39 /   -8.60  (BETTER than N-BEATS)
+exp17_B_b4     2349      38.78      25.28    0.9682         41.15 +/- 1.54    0.282   0.294    -37.10 /  -26.05  (BETTER than N-BEATS, different protocol)
+exp17_B_b64    2349      43.36      29.33    0.9602         45.35 +/- 2.46    0.316   0.329    -32.52 /  -22.00  (BETTER than N-BEATS, different protocol)
+exp17_B_b64_lr040  2349      39.57      26.38    0.9669         41.13 +/- 0.74    0.288   0.300    -36.31 /  -24.95  (BETTER than N-BEATS, different protocol)
+exp18_B_no_recent_demand  2349      62.64      43.87    0.9170         67.48 +/- 6.75    0.456   0.475    -13.24 /   -7.46  (BETTER than N-BEATS, different protocol)
+exp18_B_no_lagged_demand  2349      40.41      26.57    0.9655         41.89 +/- 0.39    0.294   0.307    -35.47 /  -24.76  (BETTER than N-BEATS, different protocol)
+exp18_B_no_demand  2349      67.44      46.29    0.9038         71.01 +/- 5.39    0.491   0.512     -8.44 /   -5.04  (BETTER than N-BEATS, different protocol)
+exp18_B_no_weather  2349      40.53      26.51    0.9653         41.97 +/- 0.69    0.295   0.308    -35.35 /  -24.82  (BETTER than N-BEATS, different protocol)
+exp18_B_no_weather_situation  2349      40.88      26.79    0.9647         42.78 +/- 1.03    0.298   0.310    -35.00 /  -24.54  (BETTER than N-BEATS, different protocol)
+exp18_B_no_hour  2349      50.59      34.43    0.9459         53.96 +/- 1.08    0.368   0.384    -25.29 /  -16.90  (BETTER than N-BEATS, different protocol)
+exp18_B_no_weekday  2349      40.57      27.40    0.9652         42.44 +/- 1.58    0.295   0.308    -35.31 /  -23.93  (BETTER than N-BEATS, different protocol)
+exp18_B_no_day_type  2349      40.67      26.82    0.9650         42.49 +/- 0.81    0.296   0.309    -35.21 /  -24.51  (BETTER than N-BEATS, different protocol)
+exp18_B_no_annual_seasonality  2349      39.27      25.56    0.9674         40.60 +/- 0.77    0.286   0.298    -36.61 /  -25.77  (BETTER than N-BEATS, different protocol)
+exp18_B_no_year  2349      42.63      27.87    0.9616         44.18 +/- 2.05    0.310   0.323    -33.25 /  -23.46  (BETTER than N-BEATS, different protocol)
+exp18_B_xin_no_recent_demand  8438     119.61      85.23    0.6745        120.63 +/- 6.11    0.780   0.927    +43.73 /  +33.90  (worse than N-BEATS)
+exp18_B_xin_no_lagged_demand  8438      75.29      48.22    0.8710         76.50 +/- 2.55    0.491   0.583     -0.59 /   -3.11  (BETTER than N-BEATS)
+exp18_B_xin_no_demand  8438     126.54      91.61    0.6357        127.13 +/- 2.59    0.825   0.981    +50.66 /  +40.28  (worse than N-BEATS)
+exp18_B_xin_no_weather  8438      64.87      38.90    0.9043         66.27 +/- 3.40    0.423   0.503    -11.01 /  -12.43  (BETTER than N-BEATS)
+exp18_B_xin_no_weather_situation  8438      72.24      44.70    0.8813         73.53 +/- 1.60    0.471   0.560     -3.64 /   -6.63  (BETTER than N-BEATS)
+exp18_B_xin_no_hour  8438      71.90      45.01    0.8824         74.41 +/- 2.45    0.469   0.557     -3.98 /   -6.32  (BETTER than N-BEATS)
+exp18_B_xin_no_weekday  8438      71.27      43.89    0.8844         72.45 +/- 2.82    0.464   0.552     -4.61 /   -7.44  (BETTER than N-BEATS)
+exp18_B_xin_no_day_type  8438      71.63      43.69    0.8833         73.05 +/- 4.39    0.467   0.555     -4.25 /   -7.64  (BETTER than N-BEATS)
+exp18_B_xin_no_annual_seasonality  8438      66.12      39.98    0.9005         67.42 +/- 2.86    0.431   0.512     -9.76 /  -11.35  (BETTER than N-BEATS)
+exp19_B_lstm14  2349      38.46      24.79    0.9687         40.15 +/- 0.80    0.280   0.292    -37.42 /  -26.54  (BETTER than N-BEATS, different protocol)
+exp19_B_lstm64  2349      38.26      24.76    0.9690         39.87 +/- 0.60    0.278   0.290    -37.62 /  -26.57  (BETTER than N-BEATS, different protocol)
+exp19_B_xin_lstm14  8438      72.49      43.12    0.8805         73.84 +/- 3.26    0.472   0.562     -3.39 /   -8.21  (BETTER than N-BEATS)
+exp19_B_xin_lstm64  8438      70.68      43.40    0.8864         71.54 +/- 3.61    0.461   0.548     -5.20 /   -7.93  (BETTER than N-BEATS)
+
+References on the same final test of each experiment (RMSE / MAE / R2):
+  exp01_A       hour x working-day mean  137.41 /  94.30 / 0.601    same hour yesterday  131.79 /  79.65 / 0.633
+  exp01_B       hour x working-day mean  137.41 /  94.30 / 0.601    same hour yesterday  131.79 /  79.65 / 0.633
+  exp01_B_xin   hour x working-day mean  153.44 / 106.22 / 0.464    same hour yesterday  129.05 /  77.33 / 0.621
+  exp02_A       hour x working-day mean  137.41 /  94.30 / 0.601    same hour yesterday  131.79 /  79.65 / 0.633
+  exp02_B       hour x working-day mean  137.41 /  94.30 / 0.601    same hour yesterday  131.79 /  79.65 / 0.633
+  exp02_B_xin   hour x working-day mean  153.44 / 106.22 / 0.464    same hour yesterday  129.05 /  77.33 / 0.621
+  exp03_A       hour x working-day mean  137.41 /  94.30 / 0.601    same hour yesterday  131.79 /  79.65 / 0.633
+  exp03_B       hour x working-day mean  137.41 /  94.30 / 0.601    same hour yesterday  131.79 /  79.65 / 0.633
+  exp03_B_xin   hour x working-day mean  153.44 / 106.22 / 0.464    same hour yesterday  129.05 /  77.33 / 0.621
+  exp04_B       hour x working-day mean  137.41 /  94.30 / 0.601    same hour yesterday  131.79 /  79.65 / 0.633
+  exp04_B_xin   hour x working-day mean  153.44 / 106.22 / 0.464    same hour yesterday  129.05 /  77.33 / 0.621
+  exp05_B       hour x working-day mean  137.41 /  94.30 / 0.601    same hour yesterday  131.79 /  79.65 / 0.633
+  exp05_B_xin   hour x working-day mean  153.44 / 106.22 / 0.464    same hour yesterday  129.05 /  77.33 / 0.621
+  exp06_B_h14   hour x working-day mean  137.41 /  94.30 / 0.601    same hour yesterday  131.79 /  79.65 / 0.633
+  exp06_B_h54   hour x working-day mean  137.41 /  94.30 / 0.601    same hour yesterday  131.79 /  79.65 / 0.633
+  exp06_B_h80   hour x working-day mean  137.41 /  94.30 / 0.601    same hour yesterday  131.79 /  79.65 / 0.633
+  exp07_B_lr002 hour x working-day mean  137.41 /  94.30 / 0.601    same hour yesterday  131.79 /  79.65 / 0.633
+  exp07_B_lr005 hour x working-day mean  137.41 /  94.30 / 0.601    same hour yesterday  131.79 /  79.65 / 0.633
+  exp07_B_lr020 hour x working-day mean  137.41 /  94.30 / 0.601    same hour yesterday  131.79 /  79.65 / 0.633
+  exp08_B_m000  hour x working-day mean  137.41 /  94.30 / 0.601    same hour yesterday  131.79 /  79.65 / 0.633
+  exp08_B_m050  hour x working-day mean  137.41 /  94.30 / 0.601    same hour yesterday  131.79 /  79.65 / 0.633
+  exp08_B_m095  hour x working-day mean  137.41 /  94.30 / 0.601    same hour yesterday  131.79 /  79.65 / 0.633
+  exp09_B_ep250 hour x working-day mean  137.41 /  94.30 / 0.601    same hour yesterday  131.79 /  79.65 / 0.633
+  exp09_B_ep1000 hour x working-day mean  137.41 /  94.30 / 0.601    same hour yesterday  131.79 /  79.65 / 0.633
+  exp09_B_ep2000 hour x working-day mean  137.41 /  94.30 / 0.601    same hour yesterday  131.79 /  79.65 / 0.633
+  exp10_B_xin   hour x working-day mean  153.44 / 106.22 / 0.464    same hour yesterday  129.05 /  77.33 / 0.621
+  exp11_B_weights hour x working-day mean  137.41 /  94.30 / 0.601    same hour yesterday  131.79 /  79.65 / 0.633
+  exp11_B_epochs hour x working-day mean  137.41 /  94.30 / 0.601    same hour yesterday  131.79 /  79.65 / 0.633
+  exp12_B_experts hour x working-day mean  137.41 /  94.30 / 0.601    same hour yesterday  131.79 /  79.65 / 0.633
+  exp13_B_2l14x7 hour x working-day mean  137.41 /  94.30 / 0.601    same hour yesterday  131.79 /  79.65 / 0.633
+  exp13_B_2l28x14 hour x working-day mean  137.41 /  94.30 / 0.601    same hour yesterday  131.79 /  79.65 / 0.633
+  exp14_B_elm500_r0001 hour x working-day mean  137.41 /  94.30 / 0.601    same hour yesterday  131.79 /  79.65 / 0.633
+  exp14_B_elm500_r1 hour x working-day mean  137.41 /  94.30 / 0.601    same hour yesterday  131.79 /  79.65 / 0.633
+  exp14_B_elm2000_r0001 hour x working-day mean  137.41 /  94.30 / 0.601    same hour yesterday  131.79 /  79.65 / 0.633
+  exp14_B_elm2000_r1 hour x working-day mean  137.41 /  94.30 / 0.601    same hour yesterday  131.79 /  79.65 / 0.633
+  exp14_B_rbf200_r0001 hour x working-day mean  137.41 /  94.30 / 0.601    same hour yesterday  131.79 /  79.65 / 0.633
+  exp14_B_rbf200_r1 hour x working-day mean  137.41 /  94.30 / 0.601    same hour yesterday  131.79 /  79.65 / 0.633
+  exp14_B_rbf1000_r0001 hour x working-day mean  137.41 /  94.30 / 0.601    same hour yesterday  131.79 /  79.65 / 0.633
+  exp14_B_rbf1000_r1 hour x working-day mean  137.41 /  94.30 / 0.601    same hour yesterday  131.79 /  79.65 / 0.633
+  exp15_B_rel   hour x working-day mean  137.41 /  94.30 / 0.601    same hour yesterday  131.79 /  79.65 / 0.633
+  exp15_B_xin_rel hour x working-day mean  153.44 / 106.22 / 0.464    same hour yesterday  129.05 /  77.33 / 0.621
+  exp16_B_tmax06 hour x working-day mean  137.41 /  94.30 / 0.601    same hour yesterday  131.79 /  79.65 / 0.633
+  exp16_B_tmax07 hour x working-day mean  137.41 /  94.30 / 0.601    same hour yesterday  131.79 /  79.65 / 0.633
+  exp16_B_xin_tmax06 hour x working-day mean  153.44 / 106.22 / 0.464    same hour yesterday  129.05 /  77.33 / 0.621
+  exp16_B_xin_tmax07 hour x working-day mean  153.44 / 106.22 / 0.464    same hour yesterday  129.05 /  77.33 / 0.621
+  exp17_B_b4    hour x working-day mean  137.41 /  94.30 / 0.601    same hour yesterday  131.79 /  79.65 / 0.633
+  exp17_B_b64   hour x working-day mean  137.41 /  94.30 / 0.601    same hour yesterday  131.79 /  79.65 / 0.633
+  exp17_B_b64_lr040 hour x working-day mean  137.41 /  94.30 / 0.601    same hour yesterday  131.79 /  79.65 / 0.633
+  exp18_B_no_recent_demand hour x working-day mean  137.41 /  94.30 / 0.601    same hour yesterday  131.79 /  79.65 / 0.633
+  exp18_B_no_lagged_demand hour x working-day mean  137.41 /  94.30 / 0.601    same hour yesterday  131.79 /  79.65 / 0.633
+  exp18_B_no_demand hour x working-day mean  137.41 /  94.30 / 0.601    same hour yesterday  131.79 /  79.65 / 0.633
+  exp18_B_no_weather hour x working-day mean  137.41 /  94.30 / 0.601    same hour yesterday  131.79 /  79.65 / 0.633
+  exp18_B_no_weather_situation hour x working-day mean  137.41 /  94.30 / 0.601    same hour yesterday  131.79 /  79.65 / 0.633
+  exp18_B_no_hour hour x working-day mean  137.41 /  94.30 / 0.601    same hour yesterday  131.79 /  79.65 / 0.633
+  exp18_B_no_weekday hour x working-day mean  137.41 /  94.30 / 0.601    same hour yesterday  131.79 /  79.65 / 0.633
+  exp18_B_no_day_type hour x working-day mean  137.41 /  94.30 / 0.601    same hour yesterday  131.79 /  79.65 / 0.633
+  exp18_B_no_annual_seasonality hour x working-day mean  137.41 /  94.30 / 0.601    same hour yesterday  131.79 /  79.65 / 0.633
+  exp18_B_no_year hour x working-day mean  137.41 /  94.30 / 0.601    same hour yesterday  131.79 /  79.65 / 0.633
+  exp18_B_xin_no_recent_demand hour x working-day mean  153.44 / 106.22 / 0.464    same hour yesterday  129.05 /  77.33 / 0.621
+  exp18_B_xin_no_lagged_demand hour x working-day mean  153.44 / 106.22 / 0.464    same hour yesterday  129.05 /  77.33 / 0.621
+  exp18_B_xin_no_demand hour x working-day mean  153.44 / 106.22 / 0.464    same hour yesterday  129.05 /  77.33 / 0.621
+  exp18_B_xin_no_weather hour x working-day mean  153.44 / 106.22 / 0.464    same hour yesterday  129.05 /  77.33 / 0.621
+  exp18_B_xin_no_weather_situation hour x working-day mean  153.44 / 106.22 / 0.464    same hour yesterday  129.05 /  77.33 / 0.621
+  exp18_B_xin_no_hour hour x working-day mean  153.44 / 106.22 / 0.464    same hour yesterday  129.05 /  77.33 / 0.621
+  exp18_B_xin_no_weekday hour x working-day mean  153.44 / 106.22 / 0.464    same hour yesterday  129.05 /  77.33 / 0.621
+  exp18_B_xin_no_day_type hour x working-day mean  153.44 / 106.22 / 0.464    same hour yesterday  129.05 /  77.33 / 0.621
+  exp18_B_xin_no_annual_seasonality hour x working-day mean  153.44 / 106.22 / 0.464    same hour yesterday  129.05 /  77.33 / 0.621
+  exp19_B_lstm14 hour x working-day mean  137.41 /  94.30 / 0.601    same hour yesterday  131.79 /  79.65 / 0.633
+  exp19_B_lstm64 hour x working-day mean  137.41 /  94.30 / 0.601    same hour yesterday  131.79 /  79.65 / 0.633
+  exp19_B_xin_lstm14 hour x working-day mean  153.44 / 106.22 / 0.464    same hour yesterday  129.05 /  77.33 / 0.621
+  exp19_B_xin_lstm64 hour x working-day mean  153.44 / 106.22 / 0.464    same hour yesterday  129.05 /  77.33 / 0.621
+ens. = mean of the predictions of the final models; individual = mean +/- deviation of the single models.
+
+================================================================================================================
+Rule: the configuration is chosen by the validation (section 3). The final test (section 4)
+only confirms; tuning the network while looking at the final test would turn it into training.
+================================================================================================================

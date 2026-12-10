@@ -1,0 +1,13 @@
+Records: 17379 | columns: 17 (without the derived datetime column)
+Period: 2011-01-01 00:00:00 to 2012-12-31 23:00:00
+Missing cells (NaN): 0
+Duplicate rows: 0
+Expected hours: 17544 | present: 17379 | missing: 165
+Days with the most missing hours: 2012-10-29 (23h), 2011-01-27 (16h), 2012-10-30 (13h), 2011-01-18 (12h), 2011-01-26 (8h)
+Confirmed: casual + registered = cnt in every row -> ['casual', 'registered'] excluded from the inputs
+cnt: mean 189.5, median 142, std 181.4, min 1, max 977, skewness 1.28
+training (walk-forward): 14260 h, from 2011-01-08 00:00:00 to 2012-09-13 04:00:00, mean cnt 186.6
+             final test:  2517 h, from 2012-09-13 05:00:00 to 2012-12-31 23:00:00, mean cnt 238.2
+Hours by weather condition: 1 Clear: 11413; 2 Mist/cloudy: 4544; 3 Light rain/snow: 1419; 4 Heavy rain/snow: 3
+Correlation temp x atemp: 0.988
+Largest correlations with cnt: temp +0.40, atemp +0.40, hr +0.39, hum -0.32, yr +0.25

@@ -1,0 +1,87 @@
+# ============================================================================
+# EXPERIMENT REGISTRY
+# ============================================================================
+#
+# One experiment per line:   results_folder | short description
+# overview.py reads this list, in order, and compares every entry with the benchmarks.
+#
+# To create a new experiment:
+#   1. copy a params_expNN_X.txt, change what you want to test and the line
+#      'output = results_expNN_X'
+#   2. python 03_train_network.py --params params_expNN_X.txt > logs/expNN_X.log
+#   3. add the line below and run: python overview.py
+#
+# Never delete lines: experiments that got worse are also part of the story.
+# ============================================================================
+
+results_exp01_A | baseline: Petrobras parameters, hidden auto (48-25-1)
+results_exp01_B | baseline: Petrobras parameters, hidden auto (53-27-1)
+results_exp01_B_xin | Xin (2026) protocol: exp01_B config, training to Oct/2011, test 2012 (without 10-16/12); year_2012 dropped (constant in training)
+results_exp02_A | LINEAR output (rest as in exp01_A)
+results_exp02_B | LINEAR output (rest as in exp01_B)
+results_exp02_B_xin | LINEAR output, Xin protocol (rest as in exp01_B_xin)
+results_exp03_A | ELMAN network (recurrent), rest as in exp01_A
+results_exp03_B | ELMAN network (recurrent), rest as in exp01_B
+results_exp03_B_xin | ELMAN network (recurrent), Xin protocol, rest as in exp01_B_xin
+results_exp04_B | target = CHANGE vs the same hour last week (rest as in exp01_B)
+results_exp04_B_xin | target = CHANGE vs last week, Xin protocol (rest as in exp01_B_xin)
+results_exp05_B | COMBINATION 50/50 mean of exp01_B (level) and exp04_B (change) - nothing trained
+results_exp05_B_xin | COMBINATION 50/50 mean of exp01_B_xin and exp04_B_xin, Xin protocol
+results_exp06_B_h14 | FINE TUNING hidden units: hidden = 14 (exp01_B uses 27), rest as in exp01_B
+results_exp06_B_h54 | FINE TUNING hidden units: hidden = 54 (exp01_B uses 27), rest as in exp01_B
+results_exp06_B_h80 | FINE TUNING hidden units: hidden = 80 (exp01_B uses 27), rest as in exp01_B
+results_exp07_B_lr002 | FINE TUNING rate = 0.02 (base exp06_B_h14: 14 hidden, rate 0.10)
+results_exp07_B_lr005 | FINE TUNING rate = 0.05 (base exp06_B_h14: 14 hidden, rate 0.10)
+results_exp07_B_lr020 | FINE TUNING rate = 0.20 (base exp06_B_h14: 14 hidden, rate 0.10)
+results_exp08_B_m000 | FINE TUNING momentum = 0.00 with rate = 1.00 (effective step 1.0 as in the base exp06_B_h14)
+results_exp08_B_m050 | FINE TUNING momentum = 0.50 with rate = 0.50 (effective step 1.0 as in the base exp06_B_h14)
+results_exp08_B_m095 | FINE TUNING momentum = 0.95 with rate = 0.05 (effective step 1.0 as in the base exp06_B_h14)
+results_exp09_B_ep250 | FINE TUNING epochs = 250 (base exp06_B_h14: 500)
+results_exp09_B_ep1000 | FINE TUNING epochs = 1000 (base exp06_B_h14: 500)
+results_exp09_B_ep2000 | FINE TUNING epochs = 2000 (base exp06_B_h14: 500)
+results_exp10_B_xin | CONFIG CHOSEN in fine tuning (14 hidden) applied to the Xin protocol
+results_exp11_B_weights | EARLY STOPPING weights mode: monitor = last 10% hours of training, patience 100, max 2000 epochs (base exp06_B_h14)
+results_exp11_B_epochs | EARLY STOPPING epochs mode: finds the best epoch on the monitor and retrains on 100% of training up to it (base exp06_B_h14)
+results_exp12_B_experts | COMMITTEE OF EXPERTS: one 53-14-1 MLP for working days and another for weekends/holidays (base exp06_B_h14)
+results_exp13_B_2l14x7 | DEEP MLP 53-14-7-1 (2 hidden layers, 869 weights, size ~ base) (base exp06_B_h14)
+results_exp13_B_2l28x14 | DEEP MLP 53-28-14-1 (2 hidden layers, 1933 weights) (base exp06_B_h14)
+results_exp14_B_elm500_r0001 | ELM 500 hidden units, ridge lambda = 0.001 (closed form, comparison for the article)
+results_exp14_B_elm500_r1 | ELM 500 hidden units, ridge lambda = 1 (closed form, comparison for the article)
+results_exp14_B_elm2000_r0001 | ELM 2000 hidden units, ridge lambda = 0.001 (closed form, comparison for the article)
+results_exp14_B_elm2000_r1 | ELM 2000 hidden units, ridge lambda = 1 (closed form, comparison for the article)
+results_exp14_B_rbf200_r0001 | RBF 200 hidden units, ridge lambda = 0.001 (closed form, comparison for the article)
+results_exp14_B_rbf200_r1 | RBF 200 hidden units, ridge lambda = 1 (closed form, comparison for the article)
+results_exp14_B_rbf1000_r0001 | RBF 1000 hidden units, ridge lambda = 0.001 (closed form, comparison for the article)
+results_exp14_B_rbf1000_r1 | RBF 1000 hidden units, ridge lambda = 1 (closed form, comparison for the article)
+results_exp15_B_rel | TARGET RELATIVE to the recent level: log(1+cnt) - log(1+mean of the previous 168 h) (base exp06_B_h14)
+results_exp15_B_xin_rel | TARGET RELATIVE to the recent level, Xin protocol (base exp10_B_xin)
+results_exp16_B_tmax06 | TARGET RANGE [0.1; 0.6] (base 0.9): forecastable ceiling 1.8 x the training maximum (base exp06_B_h14)
+results_exp16_B_tmax07 | TARGET RANGE [0.1; 0.7] (base 0.9): forecastable ceiling 1.5 x the training maximum (base exp06_B_h14)
+results_exp16_B_xin_tmax06 | TARGET RANGE [0.1; 0.6], Xin protocol (base exp10_B_xin)
+results_exp16_B_xin_tmax07 | TARGET RANGE [0.1; 0.7], Xin protocol (base exp10_B_xin)
+results_exp17_B_b4 | FINE TUNING batch = 4 (base exp06_B_h14: batch 16, rate 0.10)
+results_exp17_B_b64 | FINE TUNING batch = 64, same rate 0.10 (4x fewer updates) (base exp06_B_h14)
+results_exp17_B_b64_lr040 | FINE TUNING batch = 64 with rate 0.40 (linear scaling rule) (base exp06_B_h14)
+results_exp18_B_no_recent_demand | ABLATION without recent_demand: recent demand (cnt 1, 2 and 3 h before) (base exp06_B_h14)
+results_exp18_B_no_lagged_demand | ABLATION without lagged_demand: seasonal lags of demand (cnt 24 h and 168 h before) (base exp06_B_h14)
+results_exp18_B_no_demand | ABLATION without demand: ALL past demand (5 lags): the network becomes static, calendar and weather only (base exp06_B_h14)
+results_exp18_B_no_weather | ABLATION without weather: continuous weather variables (temp, atemp, hum, windspeed) (base exp06_B_h14)
+results_exp18_B_no_weather_situation | ABLATION without weather_situation: weather situation (weathersit, 4 one-hot categories) (base exp06_B_h14)
+results_exp18_B_no_hour | ABLATION without hour: hour of day (24 one-hot columns) (base exp06_B_h14)
+results_exp18_B_no_weekday | ABLATION without weekday: day of week (7 one-hot columns) (base exp06_B_h14)
+results_exp18_B_no_day_type | ABLATION without day_type: day type (holiday, working_day) (base exp06_B_h14)
+results_exp18_B_no_annual_seasonality | ABLATION without annual_seasonality: annual seasonality (month sine/cosine, one-hot season) (base exp06_B_h14)
+results_exp18_B_no_year | ABLATION without year: year indicator (year_2012) (base exp06_B_h14)
+results_exp18_B_xin_no_recent_demand | ABLATION without recent_demand: recent demand (cnt 1, 2 and 3 h before), Xin protocol (base exp10_B_xin)
+results_exp18_B_xin_no_lagged_demand | ABLATION without lagged_demand: seasonal lags of demand (cnt 24 h and 168 h before), Xin protocol (base exp10_B_xin)
+results_exp18_B_xin_no_demand | ABLATION without demand: ALL past demand (5 lags): the network becomes static, calendar and weather only, Xin protocol (base exp10_B_xin)
+results_exp18_B_xin_no_weather | ABLATION without weather: continuous weather variables (temp, atemp, hum, windspeed), Xin protocol (base exp10_B_xin)
+results_exp18_B_xin_no_weather_situation | ABLATION without weather_situation: weather situation (weathersit, 4 one-hot categories), Xin protocol (base exp10_B_xin)
+results_exp18_B_xin_no_hour | ABLATION without hour: hour of day (24 one-hot columns), Xin protocol (base exp10_B_xin)
+results_exp18_B_xin_no_weekday | ABLATION without weekday: day of week (7 one-hot columns), Xin protocol (base exp10_B_xin)
+results_exp18_B_xin_no_day_type | ABLATION without day_type: day type (holiday, working_day), Xin protocol (base exp10_B_xin)
+results_exp18_B_xin_no_annual_seasonality | ABLATION without annual_seasonality: annual seasonality (month sine/cosine, one-hot season), Xin protocol (base exp10_B_xin)
+results_exp19_B_lstm14 | LSTM (PyTorch) 14 units, 24 h window of the final MLP inputs, Adam + early stopping; AFTER the closure (base exp18_B_no_annual_seasonality)
+results_exp19_B_lstm64 | LSTM (PyTorch) 64 units, 24 h window of the final MLP inputs, Adam + early stopping; AFTER the closure (base exp18_B_no_annual_seasonality)
+results_exp19_B_xin_lstm14 | LSTM (PyTorch) 14 units, Xin protocol; AFTER the closure (base exp18_B_xin_no_annual_seasonality)
+results_exp19_B_xin_lstm64 | LSTM (PyTorch) 64 units, Xin protocol; AFTER the closure (base exp18_B_xin_no_annual_seasonality)

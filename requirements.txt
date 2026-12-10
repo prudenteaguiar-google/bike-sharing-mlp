@@ -1,0 +1,6 @@
+# Versions used in the experiments (docs/environment.txt). Python 3.13.14.
+numpy==2.5.3
+pandas==3.0.5
+matplotlib==3.11.2
+# only for the LSTM reference (exp19, lstm.py); the MLP uses NumPy alone
+torch==2.14.0

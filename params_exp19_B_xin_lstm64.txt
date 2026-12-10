@@ -1,0 +1,35 @@
+# ============================================================================
+# TRAINING PARAMETERS -- exp19: reference LSTM (PyTorch), Xin protocol
+# ============================================================================
+# Study AFTER the closure of the configuration (decision log, 11/11/2026). The LSTM
+# receives the sequence of the 24 hours ending at the forecast hour; each step
+# is the same input vector as the final MLP (without month and season). Paired
+# comparison against exp18_B_xin_no_annual_seasonality (34.55) (same seeds, same folds).
+#
+# Training in standard LSTM practice: Adam (rate), batch 64, up to 100 epochs,
+# early stopping with the most recent 10% hours of training as the monitor
+# (patience 10) and retraining on 100% of training up to the best epoch
+# ('epochs' mode of exp11). Momentum does not apply to Adam.
+
+data = data_bike_B_xin
+output = results_exp19_B_xin_lstm64
+
+k = 10
+runs = 10
+
+network = lstm
+window = 24
+hidden = 64
+remove = annual_seasonality
+
+epochs = 100
+rate = 0.001
+momentum = 0.90
+min_error = 0.0
+batch = 64
+
+early_stopping = epochs
+patience = 10
+monitor_frac = 0.10
+
+seed = 100
